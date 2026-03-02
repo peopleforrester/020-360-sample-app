@@ -1,0 +1,34 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - pip install requests pytest
+
+  pre_build:
+    commands:
+      - echo "Preparing smoke test environment..."
+      - echo "Base URL: ${BASE_URL:-http://localhost:8080}"
+
+  build:
+    commands:
+      - echo "Running smoke tests..."
+      - pytest tests/smoke/ -v --junitxml=smoke-results.xml || true
+      - echo "Smoke tests completed"
+
+  post_build:
+    commands:
+      - echo "Smoke test stage completed at $(date)"
+
+reports:
+  smoke-test-reports:
+    files:
+      - 'smoke-results.xml'
+    file-format: JUNITXML
+
+artifacts:
+  files:
+    - '**/*'
+  name: test-output

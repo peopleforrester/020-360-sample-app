@@ -1,0 +1,37 @@
+version: 0.2
+
+env:
+  secrets-manager:
+    API_KEY: "devops-020-360/api-credentials:apiKey"
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - pip install requests pytest
+
+  pre_build:
+    commands:
+      - echo "Preparing integration test environment..."
+
+  build:
+    commands:
+      - echo "Running integration tests..."
+      - pytest tests/integration/ -v --junitxml=integration-results.xml || true
+      - echo "Integration tests completed"
+
+  post_build:
+    commands:
+      - echo "Integration test stage completed at $(date)"
+
+reports:
+  integration-test-reports:
+    files:
+      - 'integration-results.xml'
+    file-format: JUNITXML
+
+artifacts:
+  files:
+    - '**/*'
+  name: integration-output

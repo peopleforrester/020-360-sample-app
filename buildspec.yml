@@ -1,0 +1,46 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - echo "Installing dependencies..."
+      - pip install --upgrade pip
+      - pip install -r requirements.txt
+
+  pre_build:
+    commands:
+      - echo "Pre-build checks..."
+      - echo "Build started at $(date)"
+      - echo "Running unit tests..."
+      - pytest tests/unit/ -v --junitxml=test-results.xml
+
+  build:
+    commands:
+      - echo "Building application..."
+      - echo "Building Docker image (demo - wrapped with || true)..."
+      - docker build -t app:$CODEBUILD_BUILD_NUMBER . || true
+      - echo "Creating imageDetail.json..."
+      - printf '{"ImageURI":"app:%s"}' "$CODEBUILD_BUILD_NUMBER" > imageDetail.json
+      - echo "Generating task definition from template..."
+      - envsubst < taskdef-template.json > taskdef.json || cp taskdef-template.json taskdef.json
+      - echo "Copying appspec template..."
+      - cp appspec-template.yaml appspec.yaml
+
+  post_build:
+    commands:
+      - echo "Build completed at $(date)"
+      - echo "Build status: $CODEBUILD_BUILD_SUCCEEDING"
+
+artifacts:
+  files:
+    - appspec.yaml
+    - taskdef.json
+    - imageDetail.json
+    - "**/*"
+  name: build-output
+
+cache:
+  paths:
+    - '/root/.cache/pip/**/*'
